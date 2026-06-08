@@ -1,0 +1,530 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: VK Bot Admin Panel API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: users
+    description: VK bot user profiles
+  - name: transactions
+    description: Transaction history
+  - name: withdrawals
+    description: Withdrawal requests
+  - name: promocodes
+    description: Promo code management
+  - name: shop
+    description: Sticker shop items
+  - name: stats
+    description: Casino statistics
+  - name: admin
+    description: Admin operations
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /vk/webhook:
+    post:
+      operationId: vkWebhook
+      tags: [health]
+      summary: VK Callback API webhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VkEvent"
+      responses:
+        "200":
+          description: OK
+          content:
+            text/plain:
+              schema:
+                type: string
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 20 }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPage"
+
+  /users/{vkId}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user profile by VK ID
+      parameters:
+        - in: path
+          name: vkId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "404":
+          description: Not found
+
+  /users/{vkId}/balance:
+    patch:
+      operationId: adjustUserBalance
+      tags: [admin]
+      summary: Adjust user balance (admin)
+      parameters:
+        - in: path
+          name: vkId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BalanceAdjust"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /transactions:
+    get:
+      operationId: listTransactions
+      tags: [transactions]
+      summary: List transactions (admin view)
+      parameters:
+        - in: query
+          name: vkId
+          schema: { type: string }
+        - in: query
+          name: type
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 50 }
+      responses:
+        "200":
+          description: Transaction list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionPage"
+
+  /withdrawals:
+    get:
+      operationId: listWithdrawals
+      tags: [withdrawals]
+      summary: List withdrawal requests
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [pending, approved, rejected] }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: Withdrawal list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WithdrawalPage"
+
+  /withdrawals/{id}:
+    patch:
+      operationId: updateWithdrawal
+      tags: [withdrawals]
+      summary: Approve or reject a withdrawal request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawalUpdate"
+      responses:
+        "200":
+          description: Updated withdrawal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Withdrawal"
+        "404":
+          description: Not found
+
+  /promocodes:
+    get:
+      operationId: listPromocodes
+      tags: [promocodes]
+      summary: List all promocodes
+      responses:
+        "200":
+          description: Promocode list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Promocode"
+    post:
+      operationId: createPromocode
+      tags: [promocodes]
+      summary: Create a new promocode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PromocodeInput"
+      responses:
+        "201":
+          description: Created promocode
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Promocode"
+
+  /promocodes/{id}:
+    delete:
+      operationId: deletePromocode
+      tags: [promocodes]
+      summary: Delete a promocode
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  /shop:
+    get:
+      operationId: listShopItems
+      tags: [shop]
+      summary: List shop items
+      responses:
+        "200":
+          description: Shop items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShopItem"
+    post:
+      operationId: createShopItem
+      tags: [shop]
+      summary: Create a shop item (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShopItemInput"
+      responses:
+        "201":
+          description: Created item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopItem"
+
+  /shop/{id}:
+    patch:
+      operationId: updateShopItem
+      tags: [shop]
+      summary: Update shop item (admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShopItemUpdate"
+      responses:
+        "200":
+          description: Updated item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopItem"
+    delete:
+      operationId: deleteShopItem
+      tags: [shop]
+      summary: Delete shop item (admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  /stats/casino:
+    get:
+      operationId: getCasinoStats
+      tags: [stats]
+      summary: Global casino statistics
+      responses:
+        "200":
+          description: Casino stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CasinoStats"
+
+  /admin/login:
+    post:
+      operationId: adminLogin
+      tags: [admin]
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginInput"
+      responses:
+        "200":
+          description: Login result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminLoginResult"
+        "401":
+          description: Unauthorized
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+
+    VkEvent:
+      type: object
+      properties:
+        type: { type: string }
+        object: {}
+        group_id: { type: integer }
+        secret: { type: string }
+
+    UserProfile:
+      type: object
+      required: [id, vkId, balance, gamesPlayed, totalWon, totalLost, biggestBet, biggestWin, createdAt]
+      properties:
+        id: { type: integer }
+        vkId: { type: string }
+        nickname: { type: ["string", "null"] }
+        balance: { type: integer }
+        gamesPlayed: { type: integer }
+        totalWon: { type: integer }
+        totalLost: { type: integer }
+        biggestBet: { type: integer }
+        biggestWin: { type: integer }
+        createdAt: { type: string }
+
+    UserPage:
+      type: object
+      required: [data, total, page, limit]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserProfile"
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+
+    BalanceAdjust:
+      type: object
+      required: [amount, reason]
+      properties:
+        amount: { type: integer }
+        reason: { type: string }
+
+    Transaction:
+      type: object
+      required: [id, vkId, type, amount, createdAt]
+      properties:
+        id: { type: integer }
+        vkId: { type: string }
+        type: { type: string }
+        amount: { type: integer }
+        description: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    TransactionPage:
+      type: object
+      required: [data, total, page, limit]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+
+    Withdrawal:
+      type: object
+      required: [id, vkId, amount, wallet, status, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        vkId: { type: string }
+        amount: { type: integer }
+        wallet: { type: string }
+        status: { type: string }
+        adminNote: { type: ["string", "null"] }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+
+    WithdrawalPage:
+      type: object
+      required: [data, total, page, limit]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Withdrawal"
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+
+    WithdrawalUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [pending, approved, rejected] }
+        adminNote: { type: string }
+
+    Promocode:
+      type: object
+      required: [id, code, reward, usedCount, isActive, createdAt]
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        reward: { type: integer }
+        multiplier: { type: ["number", "null"] }
+        maxUses: { type: ["integer", "null"] }
+        usedCount: { type: integer }
+        isActive: { type: boolean }
+        createdAt: { type: string }
+
+    PromocodeInput:
+      type: object
+      required: [code, reward]
+      properties:
+        code: { type: string }
+        reward: { type: integer }
+        multiplier: { type: number }
+        maxUses: { type: integer }
+
+    ShopItem:
+      type: object
+      required: [id, name, description, price, isAvailable, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        price: { type: integer }
+        stickerPackId: { type: ["string", "null"] }
+        isAvailable: { type: boolean }
+        createdAt: { type: string }
+
+    ShopItemInput:
+      type: object
+      required: [name, description, price]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        price: { type: integer }
+        stickerPackId: { type: string }
+
+    ShopItemUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: string }
+        price: { type: integer }
+        stickerPackId: { type: string }
+        isAvailable: { type: boolean }
+
+    CasinoStats:
+      type: object
+      required: [totalUsers, activeUsers, totalGames, totalTurnover, totalWithdrawals, pendingWithdrawals]
+      properties:
+        totalUsers: { type: integer }
+        activeUsers: { type: integer }
+        totalGames: { type: integer }
+        totalTurnover: { type: integer }
+        totalWithdrawals: { type: integer }
+        pendingWithdrawals: { type: integer }
+
+    AdminLoginInput:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string }
+
+    AdminLoginResult:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string }

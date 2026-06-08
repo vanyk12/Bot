@@ -1,0 +1,1 @@
+- [VK Bot Admin Panel](vkbot-admin-panel.md) — auth pattern, default credentials, env vars needed for full VK bot functionality
