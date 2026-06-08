@@ -430,15 +430,16 @@ async function handleAdminCommand(adminVkId: string, args: string[], rawArgs: st
 router.post("/vk/webhook", async (req, res) => {
   const event = req.body;
 
+  if (event.type === "confirmation") {
+    res.send(VK_CONFIRMATION_CODE);
+    return;
+  }
+
   if (VK_SECRET_KEY && event.secret !== VK_SECRET_KEY) {
     res.status(403).send("forbidden");
     return;
   }
 
-  if (event.type === "confirmation") {
-    res.send(VK_CONFIRMATION_CODE);
-    return;
-  }
 
   res.send("ok");
 
