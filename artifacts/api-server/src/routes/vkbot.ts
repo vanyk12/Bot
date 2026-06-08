@@ -569,7 +569,12 @@ router.post("/vk/webhook", async (req, res) => {
 
   // ── /реши <выражение> ─────────────────────────────────────
   if (cmd === "реши" || cmd === "calc") {
-    const expr = rawText.replace(/^\/?(\реши|calc)\s*/i, "").replace(/[^0-9+\-*/().%,. ]/g, "").replace(",", ".");
+    const expr = rawText
+      .replace(/^\/?(\реши|calc)\s*/i, "")
+      .replace(/[^0-9+\-*/().%,. ]/g, "")
+      .replace(",", ".")
+      .replace(/(\d+(?:\.\d+)?)%\s*(\d+(?:\.\d+)?)/g, "($1 / 100 * $2)")
+      .replace(/(\d+(?:\.\d+)?)%/g, "($1 / 100)");
     if (!expr) {
       await sendMessage(vkId, "❌ Укажите выражение.\nПример: /реши 12.5%200");
       return;
