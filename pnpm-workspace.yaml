@@ -1,8 +1,10 @@
 packages:
-  - artifacts/*
-  - lib/*
-  - lib/integrations/*
+  - artifacts/api-server
+  - lib/api-zod
+  - lib/db
+  - lib/api-spec
   - scripts
+
 
 catalog:
   '@types/node': ^25.3.3
