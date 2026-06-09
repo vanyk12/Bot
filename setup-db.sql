@@ -47,6 +47,8 @@ CREATE TABLE IF NOT EXISTS purchases (
     vk_id TEXT NOT NULL,
     shop_item_id INTEGER NOT NULL,
     price_paid INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    admin_note TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -88,3 +90,4 @@ CREATE INDEX IF NOT EXISTS idx_transactions_type ON transactions(type);
 CREATE INDEX IF NOT EXISTS idx_withdrawals_status ON withdrawals(status);
 CREATE INDEX IF NOT EXISTS idx_promocode_users_vk_id ON promocode_users(vk_id);
 CREATE INDEX IF NOT EXISTS idx_purchases_vk_id ON purchases(vk_id);
+CREATE INDEX IF NOT EXISTS idx_purchases_status ON purchases(status);

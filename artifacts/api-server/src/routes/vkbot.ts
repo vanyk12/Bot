@@ -195,31 +195,16 @@ async function handleCoin(vkId: string, bet: number, choice: string): Promise<st
 // ─── VK API helpers ──────────────────────────────────────────────────────────
 
 async function getVkStickers(userId: string): Promise<string> {
-  if (!VK_USER_TOKEN) {
-    return "⚠️ Функция /стикеры временно недоступна (не настроен токен пользователя).";
-  }
   try {
-    const params = new URLSearchParams({
-      user_id: userId,
-      access_token: VK_USER_TOKEN,
-      v: "5.131",
-    });
-    const resp = await fetch(`https://api.vk.com/method/store.getProducts?${params.toString()}&type=stickers&filters=active`);
-    const data = await resp.json() as { response?: { count?: number; items?: { id: number; title?: string; }[] }; error?: { error_msg?: string } };
-
-    if (data.error) {
-      return `❌ Ошибка VK API: ${data.error.error_msg ?? "неизвестная ошибка"}`;
-    }
-
-    const items = data.response?.items ?? [];
+    const items = await db.select().from(shopItemsTable).where(eq(shopItemsTable.isAvailable, true));
     if (items.length === 0) {
-      return "📦 У вас нет загруженных стикерпаков.";
+      return "🛍️ В магазине пока нет доступных стикерпаков.";
     }
 
-    const list = items.slice(0, 20).map((s, i) => `${i + 1}. ${s.title ?? `Стикерпак #${s.id}`} (ID: ${s.id})`).join("\n");
-    return `🎨 Ваши стикерпаки (${items.length}):\n\n${list}${items.length > 20 ? `\n\n...и ещё ${items.length - 20}` : ""}`;
+    const list = items.map((s, i) => `${i + 1}. ${s.name} — ${s.price} монет (ID: ${s.id})`).join("\n");
+    return `🎨 Доступные стикерпаки в продаже:\n\n${list}\n\nДля покупки напишите: /магазин купить [ID]`;
   } catch {
-    return "❌ Не удалось получить список стикеров. Попробуйте позже.";
+    return "❌ Не удалось получить список товаров. Попробуйте позже.";
   }
 }
 
@@ -422,7 +407,53 @@ async function handleAdminCommand(adminVkId: string, args: string[], rawArgs: st
     return `📤 Ожидающие заявки (${pending.length}):\n\n${list}\n\nОдобрить: /адм вывод [id] одобрить\nОтклонить: /адм вывод [id] отклонить`;
   }
 
-  return `🔧 Команды администратора:\n\n💰 Баланс:\n/адм дать [id] [сумма]\n/адм забрать [id] [сумма]\n/адм баланс [id] [сумма]\n/адм вседали [сумма]\n\n🎟 Промокоды:\n/адм промокод [код] [награда] [лимит]\n/адм удалить [код]\n\n📤 Вывод:\n/адм вывод [id] одобрить|отклонить\n/адм заявки\n\n🛍️ Магазин:\n/адм товар [название] [цена] [описание]\n/адм удалить_товар [id]\n\n👤 Пользователи:\n/адм профиль [id]\n/адм бан [id]\n/адм разбан [id]\n/адм сброс [id]\n/адм топ [лимит]\n\n📢 Другое:\n/адм рассылка [текст]\n/адм статистика`;
+  // ── /адм покупки ──
+  if (cmd === "покупки" || cmd === "purchases") {
+    const pending = await db.select().from(purchasesTable).where(eq(purchasesTable.status, "pending")).orderBy(desc(purchasesTable.createdAt)).limit(20);
+    if (pending.length === 0) return "✅ Ожидающих выдачи покупок нет.";
+    const list = [];
+    for (const p of pending) {
+      const [item] = await db.select().from(shopItemsTable).where(eq(shopItemsTable.id, p.shopItemId));
+      const date = p.createdAt.toLocaleDateString("ru-RU");
+      list.push(`#${p.id} | VK: ${p.vkId} | Товар: ${item?.name ?? "Неизвестный"} (${p.pricePaid} монет) | ${date}`);
+    }
+    return `🛍️ Ожидающие выдачи покупки (${pending.length}):\n\n${list.join("\n")}\n\nВыдать: /адм покупка [id] выдать\nОтклонить: /адм покупка [id] отклонить`;
+  }
+
+  // ── /адм покупка [id] выдать|отклонить [причина] ──
+  if (cmd === "покупка" || cmd === "purchase") {
+    const id = parseInt(args[1] ?? "", 10);
+    const action = (args[2] ?? "").toLowerCase();
+    const note = args.slice(3).join(" ");
+    if (isNaN(id) || (action !== "одобрить" && action !== "выдать" && action !== "отклонить" && action !== "approve" && action !== "reject"))
+      return "❌ Использование: /адм покупка [id] выдать|отклонить [причина]";
+    
+    const [p] = await db.select().from(purchasesTable).where(eq(purchasesTable.id, id));
+    if (!p) return `❌ Заявка на покупку #${id} не найдена.`;
+    if (p.status !== "pending") return `❌ Заявка #${id} уже обработана (статус: ${p.status}).`;
+
+    const approved = action === "одобрить" || action === "выдать" || action === "approve";
+    if (approved) {
+      await db.update(purchasesTable).set({ status: "approved", adminNote: note || null }).where(eq(purchasesTable.id, id));
+      await sendMessage(p.vkId, `✅ Ваша покупка #${id} одобрена администратором и выдана! Спасибо за покупку.`);
+      return `✅ Покупка #${id} одобрена и выдана!`;
+    } else {
+      // Отклонение покупки - возвращаем монеты
+      await db.update(purchasesTable).set({ status: "rejected", adminNote: note || null }).where(eq(purchasesTable.id, id));
+      const target = await getOrCreateUser(p.vkId);
+      await db.update(usersTable).set({ balance: target.balance + p.pricePaid }).where(eq(usersTable.vkId, p.vkId));
+      await db.insert(transactionsTable).values({
+        vkId: p.vkId,
+        type: "purchase_refund",
+        amount: p.pricePaid,
+        description: `Возврат за отклонённую покупку #${id}${note ? `: ${note}` : ""}`
+      });
+      await sendMessage(p.vkId, `❌ Ваша покупка #${id} была отклонена администратором${note ? ` (причина: ${note})` : ""}. Монеты (${p.pricePaid} шт.) возвращены на баланс.`);
+      return `❌ Покупка #${id} отклонена. Монеты (${p.pricePaid} шт.) возвращены пользователю.`;
+    }
+  }
+
+  return `🔧 Команды администратора:\n\n💰 Баланс:\n/адм дать [id] [сумма]\n/адм забрать [id] [сумма]\n/адм баланс [id] [сумма]\n/адм вседали [сумма]\n\n🎟 Промокоды:\n/адм промокод [код] [награда] [лимит]\n/адм удалить [код]\n\n📤 Вывод:\n/адм вывод [id] одобрить|отклонить\n/адм заявки\n\n🛍️ Магазин:\n/адм товар [название] [цена] [описание]\n/адм удалить_товар [id]\n/адм покупки\n/адм покупка [id] выдать|отклонить\n\n👤 Пользователи:\n/адм профиль [id]\n/адм бан [id]\n/адм разбан [id]\n/адм сброс [id]\n/адм топ [лимит]\n\n📢 Другое:\n/адм рассылка [текст]\n/адм статистика`;
 }
 
 // ─── Webhook ──────────────────────────────────────────────────────────────────
@@ -664,10 +695,30 @@ router.post("/vk/webhook", async (req, res) => {
       if (!item) { await sendMessage(vkId, "❌ Товар не найден."); return; }
       const user = await getOrCreateUser(vkId);
       if (user.balance < item.price) { await sendMessage(vkId, `❌ Нужно ${item.price} монет, у вас ${user.balance}.`); return; }
+      
+      // Списываем баланс сразу
       await db.update(usersTable).set({ balance: user.balance - item.price }).where(eq(usersTable.vkId, vkId));
-      await db.insert(purchasesTable).values({ vkId, shopItemId: item.id, pricePaid: item.price });
-      await db.insert(transactionsTable).values({ vkId, type: "purchase", amount: -item.price, description: `Покупка: ${item.name}` });
-      await sendMessage(vkId, `✅ Куплено: «${item.name}» за ${item.price} монет.\n💰 Остаток: ${user.balance - item.price} монет.`);
+      
+      // Создаем покупку в статусе "pending"
+      const [p] = await db.insert(purchasesTable).values({
+        vkId,
+        shopItemId: item.id,
+        pricePaid: item.price,
+        status: "pending"
+      }).returning();
+      
+      await db.insert(transactionsTable).values({
+        vkId,
+        type: "purchase",
+        amount: -item.price,
+        description: `Заявка на покупку: ${item.name} (Запрос #${p?.id})`
+      });
+      
+      await sendMessage(vkId, `✅ Запрос #${p?.id} на покупку «${item.name}» успешно создан. С баланса списано ${item.price} монет.\nОжидайте выдачи администратором.`);
+      
+      await notifyAdmins(
+        `🛍️ Новая покупка стикерпака!\n🆔 Запрос: #${p?.id}\n👤 Игрок: vk.com/id${vkId} (ID: ${vkId})\n📦 Товар: ${item.name} (${item.price} монет)\n\nДля выдачи: /адм покупка ${p?.id} выдать\nДля отклонения: /адм покупка ${p?.id} отклонить [причина]`
+      );
       return;
     }
 

@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VK Casino Bot — Панель управления и Инструкция</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* --------------------------------------------------
+       DESIGN SYSTEM & VARIABLES
+       -------------------------------------------------- */
+    :root {
+      --bg: #090a0f;
+      --panel-bg: rgba(15, 18, 28, 0.7);
+      --card-bg: rgba(255, 255, 255, 0.03);
+      --card-border: rgba(255, 255, 255, 0.06);
+      --primary: #8a2be2;
+      --primary-glow: rgba(138, 43, 226, 0.4);
+      --secondary: #00f2fe;
+      --secondary-glow: rgba(0, 242, 254, 0.3);
+      --accent: #ff007f;
+      --text: #e1e6f0;
+      --text-muted: #8892b0;
+      --success: #00e676;
+      --warning: #ffb300;
+      --danger: #ff1744;
+      --font-title: 'Outfit', 'Inter', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --sidebar-width: 280px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(138, 43, 226, 0.15) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(0, 242, 254, 0.1) 0%, transparent 40%);
+    }
+
+    /* --------------------------------------------------
+       LAYOUT
+       -------------------------------------------------- */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--panel-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-right: 1px solid var(--card-border);
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      padding: 2rem 1.5rem;
+    }
+
+    .main-content {
+      margin-left: var(--sidebar-width);
+      flex: 1;
+      padding: 3rem;
+      max-width: 1200px;
+    }
+
+    /* Logo area */
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 3rem;
+    }
+
+    .logo-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      box-shadow: 0 0 20px var(--primary-glow);
+    }
+
+    .logo-text {
+      font-family: var(--font-title);
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: 1px;
+      background: linear-gradient(to right, #fff, var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Navigation menu */
+    .nav-menu {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      color: var(--text-muted);
+      border: 1px solid transparent;
+    }
+
+    .nav-item svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .nav-item:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.02);
+      transform: translateX(4px);
+    }
+
+    .nav-item.active {
+      color: #fff;
+      background: linear-gradient(90deg, rgba(138, 43, 226, 0.2), rgba(0, 242, 254, 0.05));
+      border-color: rgba(138, 43, 226, 0.3);
+      box-shadow: inset 0 0 12px rgba(138, 43, 226, 0.1);
+    }
+
+    /* --------------------------------------------------
+       COMPONENTS & SECTIONS
+       -------------------------------------------------- */
+    .section {
+      display: none;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Header */
+    h1 {
+      font-family: var(--font-title);
+      font-weight: 800;
+      font-size: 2.75rem;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, #fff 40%, var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .section-subtitle {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      margin-bottom: 3rem;
+    }
+
+    /* Glass Cards */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      transition: border-color 0.3s;
+    }
+
+    .card:hover {
+      border-color: rgba(138, 43, 226, 0.2);
+    }
+
+    .card-title {
+      font-family: var(--font-title);
+      font-weight: 700;
+      font-size: 1.5rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    /* --------------------------------------------------
+       COMMANDS INTERACTIVE PAGE
+       -------------------------------------------------- */
+    .search-wrapper {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .search-input-container {
+      position: relative;
+      flex: 1;
+    }
+
+    .search-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--card-border);
+      padding: 1rem 1.5rem 1rem 3rem;
+      border-radius: 14px;
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 1rem;
+      transition: all 0.3s;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 15px rgba(138, 43, 226, 0.2);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 1.2rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      stroke: var(--text-muted);
+      fill: none;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 0.5rem;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 0.3rem;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+    }
+
+    .filter-btn {
+      padding: 0.7rem 1.5rem;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      border-radius: 9px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .filter-btn.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.05);
+      box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.05);
+    }
+
+    /* Table styles */
+    .table-container {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      padding: 1.25rem 1rem;
+      font-family: var(--font-title);
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 2px solid var(--card-border);
+      font-size: 0.95rem;
+    }
+
+    td {
+      padding: 1.25rem 1rem;
+      border-bottom: 1px solid var(--card-border);
+      vertical-align: middle;
+      font-size: 0.95rem;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    .code-badge {
+      font-family: 'Consolas', monospace;
+      background: rgba(138, 43, 226, 0.1);
+      color: #d8a3ff;
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid rgba(138, 43, 226, 0.2);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .example-badge {
+      font-family: 'Consolas', monospace;
+      background: rgba(255, 255, 255, 0.04);
+      color: #00f2fe;
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 242, 254, 0.1);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .example-badge:hover {
+      background: rgba(0, 242, 254, 0.1);
+      border-color: rgba(0, 242, 254, 0.3);
+    }
+
+    .role-badge {
+      display: inline-block;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .role-user {
+      background: rgba(0, 230, 118, 0.1);
+      color: var(--success);
+      border: 1px solid rgba(0, 230, 118, 0.2);
+    }
+
+    .role-admin {
+      background: rgba(255, 23, 68, 0.1);
+      color: var(--danger);
+      border: 1px solid rgba(255, 23, 68, 0.2);
+    }
+
+    /* --------------------------------------------------
+       ACCORDION STEPS FOR TOKENS
+       -------------------------------------------------- */
+    .steps-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .step-item {
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      overflow: hidden;
+      transition: all 0.3s;
+    }
+
+    .step-item.active {
+      border-color: rgba(138, 43, 226, 0.4);
+      box-shadow: 0 4px 20px rgba(138, 43, 226, 0.08);
+    }
+
+    .step-header {
+      background: rgba(255, 255, 255, 0.01);
+      padding: 1.25rem 1.5rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      transition: background 0.3s;
+    }
+
+    .step-header:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .step-header-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: var(--secondary);
+      font-size: 0.9rem;
+      border: 1px solid rgba(0, 242, 254, 0.2);
+    }
+
+    .step-item.active .step-num {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 0 10px var(--primary-glow);
+    }
+
+    .step-title {
+      font-family: var(--font-title);
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+
+    .step-icon-arrow {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: var(--text-muted);
+      stroke-width: 2;
+      transition: transform 0.3s;
+    }
+
+    .step-item.active .step-icon-arrow {
+      transform: rotate(180deg);
+      stroke: #fff;
+    }
+
+    .step-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease-out, padding 0.3s ease-out;
+      background: rgba(0, 0, 0, 0.15);
+      padding: 0 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .step-item.active .step-content {
+      max-height: 1000px;
+      padding: 1.5rem;
+      border-top: 1px solid var(--card-border);
+    }
+
+    .step-content ol, .step-content ul {
+      margin-left: 1.5rem;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .step-content li {
+      margin-bottom: 0.4rem;
+    }
+
+    .token-box {
+      font-family: 'Consolas', monospace;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px dashed var(--card-border);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.9rem;
+      display: block;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      overflow-x: auto;
+    }
+
+    /* --------------------------------------------------
+       OVERVIEW & STATUS
+       -------------------------------------------------- */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+    }
+
+    .env-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.75rem 1.5rem;
+      align-items: center;
+    }
+
+    .env-key {
+      font-family: 'Consolas', monospace;
+      color: #00f2fe;
+      font-weight: 600;
+    }
+
+    .env-val {
+      color: var(--text-muted);
+    }
+
+    /* --------------------------------------------------
+       COPY FEEDBACK MODAL
+       -------------------------------------------------- */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: #111;
+      border: 1px solid var(--success);
+      color: #fff;
+      padding: 1rem 1.5rem;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      box-shadow: 0 10px 30px rgba(0, 230, 118, 0.15);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 1000;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* --------------------------------------------------
+       Mermaid ER diagram simulation
+       -------------------------------------------------- */
+    .db-badge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    .db-table-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+
+    .db-table-title {
+      font-family: var(--font-title);
+      font-weight: 600;
+      font-size: 1rem;
+      color: #fff;
+      margin-bottom: 0.5rem;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 0.3rem;
+    }
+
+    .db-field {
+      font-family: 'Consolas', monospace;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR MENU -->
+  <aside class="sidebar">
+    <div class="logo-container">
+      <div class="logo-icon">🎰</div>
+      <div class="logo-text">VK CASINO BOT</div>
+    </div>
+    <ul class="nav-menu">
+      <li class="nav-item active" data-target="section-overview">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        Панель управления
+      </li>
+      <li class="nav-item" data-target="section-tokens">
+        <svg viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        Настройка токенов VK
+      </li>
+      <li class="nav-item" data-target="section-commands">
+        <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        Команды бота
+      </li>
+      <li class="nav-item" data-target="section-run">
+        <svg viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        Запуск бота на ПК
+      </li>
+    </ul>
+  </aside>
+
+  <!-- MAIN WINDOW -->
+  <main class="main-content">
+
+    <!-- 1. SECTION: OVERVIEW -->
+    <section id="section-overview" class="section active">
+      <h1>🎰 Панель управления и Обзор</h1>
+      <p class="section-subtitle">Вся ключевая информация по проекту в одном месте</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">✨ О проекте</div>
+          <p style="line-height: 1.6; color: var(--text-muted); margin-bottom: 1rem;">
+            Игровой бот для ВКонтакте с полноценной экономикой казино, магазином стикеров, промокодами, ручным выводом средств и функциональной админ-панелью.
+          </p>
+          <div class="env-grid">
+            <span class="env-key">Стек:</span>
+            <span class="env-val">Node.js + TS + Express + Drizzle ORM + PG</span>
+            <span class="env-key">Игры:</span>
+            <span class="env-val">казино, рулетка, кости, монетка</span>
+            <span class="env-key">Магазин:</span>
+            <span class="env-val" style="color: var(--success); font-weight: bold;">Настраиваемый админом ⚙️</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📂 Измененные файлы</div>
+          <div class="env-grid">
+            <span class="env-key">users.ts</span>
+            <span class="env-val">Добавлено поле бана `isBanned`</span>
+            <span class="env-key">setup-db.sql</span>
+            <span class="env-val">Колонки `is_banned` и `status/admin_note`</span>
+            <span class="env-key">shop.ts</span>
+            <span class="env-val">Обновлена схема `purchases` под аппрувы</span>
+            <span class="env-key">vkbot.ts</span>
+            <span class="env-val">Добавлены команды выдачи покупок</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🗄 Структура таблиц Базы Данных</div>
+        <div class="db-badge-grid">
+          <div class="db-table-card">
+            <div class="db-table-title">users (Игроки)</div>
+            <div class="db-field">vk_id (text)</div>
+            <div class="db-field">nickname (text)</div>
+            <div class="db-field">balance (int)</div>
+            <div class="db-field">is_banned (bool)</div>
+          </div>
+          <div class="db-table-card">
+            <div class="db-table-title">transactions (Переводы)</div>
+            <div class="db-field">vk_id (text)</div>
+            <div class="db-field">type (text)</div>
+            <div class="db-field">amount (int)</div>
+          </div>
+          <div class="db-table-card">
+            <div class="db-table-title">shop_items (Товары)</div>
+            <div class="db-field">id (serial)</div>
+            <div class="db-field">name (text)</div>
+            <div class="db-field">price (int)</div>
+          </div>
+          <div class="db-table-card">
+            <div class="db-table-title">purchases (Покупки)</div>
+            <div class="db-field">id (serial)</div>
+            <div class="db-field">vk_id (text)</div>
+            <div class="db-field">status (text)</div>
+            <div class="db-field">admin_note (text)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SECTION: TOKENS -->
+    <section id="section-tokens" class="section">
+      <h1>🔑 Получение ключей и токенов VK</h1>
+      <p class="section-subtitle">Пошаговая инструкция по настройке параметров для Callback API</p>
+
+      <div class="steps-container">
+
+        <!-- STEP 1 -->
+        <div class="step-item active">
+          <div class="step-header">
+            <div class="step-header-left">
+              <div class="step-num">1</div>
+              <div class="step-title">VK_GROUP_TOKEN (Токен вашей группы)</div>
+            </div>
+            <svg class="step-icon-arrow" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div class="step-content">
+            <p>Позволяет боту отправлять сообщения пользователям от имени вашего сообщества.</p>
+            <ol>
+              <li>Зайдите в вашу группу ВКонтакте, нажмите кнопку <strong>«Управление»</strong> в меню справа.</li>
+              <li>Выберите раздел <strong>«Работа с API»</strong> -> вкладка <strong>«Ключи доступа»</strong>.</li>
+              <li>Нажмите <strong>«Создать ключ»</strong>.</li>
+              <li>Обязательно отметьте галочками права:
+                <ul>
+                  <li>[x] Разрешить доступ к управлению сообществом</li>
+                  <li>[x] Разрешить приложению доступ к сообщениям сообщества</li>
+                </ul>
+              </li>
+              <li>Подтвердите действие через SMS-код или VK ID.</li>
+              <li>Скопируйте сгенерированный токен (длинная строка, начинающаяся на <code>vk1.a.</code>).</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="step-item">
+          <div class="step-header">
+            <div class="step-header-left">
+              <div class="step-num">2</div>
+              <div class="step-title">VK_CONFIRMATION_CODE (Код подтверждения сервера)</div>
+            </div>
+            <svg class="step-icon-arrow" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div class="step-content">
+            <p>Нужен для верификации вашего сервера со стороны ВКонтакте.</p>
+            <ol>
+              <li>В настройках вашей группы ВК перейдите в <strong>«Работа с API»</strong> -> вкладка <strong>«Callback API»</strong>.</li>
+              <li>В выпадающем списке выберите <strong>«Настройки сервера»</strong>.</li>
+              <li>Найдите строку: <strong>«Строка, которую должен вернуть сервер:»</strong> (например, <code>5860931b</code>).</li>
+              <li>Скопируйте это значение и запишите в .env в поле <code>VK_CONFIRMATION_CODE</code>.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div class="step-item">
+          <div class="step-header">
+            <div class="step-header-left">
+              <div class="step-num">3</div>
+              <div class="step-title">VK_SECRET_KEY (Секретный ключ вебхука)</div>
+            </div>
+            <svg class="step-icon-arrow" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div class="step-content">
+            <p>Защищает ваш вебхук от сторонних ложных запросов.</p>
+            <ol>
+              <li>Там же, во вкладке <strong>«Callback API»</strong> -> <strong>«Настройки сервера»</strong>.</li>
+              <li>Найдите поле <strong>«Секретный ключ»</strong>.</li>
+              <li>Придумайте и введите любой сложный пароль (например, <code>mySecureSecretKey123</code>).</li>
+              <li><strong>ВНИМАНИЕ:</strong> Нажмите кнопку <strong>«Сохранить»</strong> сразу под полем секретного ключа в VK!</li>
+              <li>Запишите этот ключ в .env в поле <code>VK_SECRET_KEY</code>.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- STEP 4 -->
+        <div class="step-item">
+          <div class="step-header">
+            <div class="step-header-left">
+              <div class="step-num">4</div>
+              <div class="step-title">VK_ADMIN_IDS (Ваш VK ID)</div>
+            </div>
+            <svg class="step-icon-arrow" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div class="step-content">
+            <p>Список аккаунтов, которые могут использовать команды администратора.</p>
+            <ol>
+              <li>Откройте свою страницу ВКонтакте.</li>
+              <li>Скопируйте числовой ID из адресной строки браузера (если ссылка вида <code>vk.com/id123456789</code>, то ваш ID — <code>123456789</code>).</li>
+              <li>Если у вас настроена короткая ссылка, вы можете узнать свой числовой ID через бесплатный сервис, например <a href="https://regvk.com/" target="_blank" style="color: var(--secondary);">regvk.com</a>.</li>
+              <li>Укажите ID в .env. Если администраторов несколько, пишите их через запятую без пробелов: <code>123456,789012</code>.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- STEP 5 -->
+        <div class="step-item">
+          <div class="step-header">
+            <div class="step-header-left">
+              <div class="step-num">5</div>
+              <div class="step-title">VK_USER_TOKEN (Токен пользователя)</div>
+            </div>
+            <svg class="step-icon-arrow" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div class="step-content">
+            <p style="color: var(--warning); font-weight: bold; margin-bottom: 0.5rem;">⚠️ ДАННЫЙ ПАРАМЕТР БОЛЬШЕ НЕ ТРЕБУЕТСЯ!</p>
+            <p>
+              Магазин стикеров теперь полностью автономен и работает через базу данных. Админ сам наполняет магазин с помощью команд, а покупки сохраняются в базу данных как запросы на выдачу. Настраивать токен пользователя в .env больше не нужно.
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 3. SECTION: COMMANDS -->
+    <section id="section-commands" class="section">
+      <h1>📜 Команды бота ВКонтакте</h1>
+      <p class="section-subtitle">Интерактивный список всех доступных игровых и админских команд</p>
+
+      <div class="search-wrapper">
+        <div class="search-input-container">
+          <svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="command-search" class="search-input" placeholder="Поиск по названию или описанию команды...">
+        </div>
+        <div class="filter-tabs">
+          <button class="filter-btn active" data-filter="all">Все</button>
+          <button class="filter-btn" data-filter="user">Игроки</button>
+          <button class="filter-btn" data-filter="admin">Администраторы</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-container">
+          <table id="commands-table">
+            <thead>
+              <tr>
+                <th style="width: 250px;">Команда</th>
+                <th>Описание команды</th>
+                <th style="width: 200px;">Пример (клик для копирования)</th>
+                <th style="width: 130px; text-align: center;">Доступ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- USER COMMANDS -->
+              <tr data-role="user">
+                <td><span class="code-badge">/профиль</span></td>
+                <td>Показывает личный профиль, баланс, винрейт, рекорды и статы.</td>
+                <td><span class="example-badge" onclick="copyText('/профиль')">/профиль</span></td>
+                <td style="text-align: center;"><span class="role-badge role-user">Игрок</span></td>
+              </tr>
+              <tr data-role="user">
+                <td><span class="code-badge">/банк</span></td>
+                <td>Быстро выводит текущий баланс монет.</td>
+                <td><span class="example-badge" onclick="copyText('/банк')">/банк</span></td>
+                <td style="text-align: center;"><span class="role-badge role-user">Игрок</span></td>
+              </tr>
+              <tr data-role="user">
+                <td><span class="code-badge">/ник поставить [ник]</span></td>
+                <td>Задать никнейм (2-20 символов, без спецсимволов).</td>
+                <td><span class="example-badge" onclick="copyText('/ник поставить Игрок1')">/ник поставить Игрок1</span></td>
+                <td style="text-align: center;"><span class="role-badge role-user">Игрок</span></td>
+              </tr>
+              <tr data-role="user">
+                <td><span class="code-badge">/казино [ставка]</span></td>
+                <td>Классическая ставка в казино (Шанс 45%, выплата x1.9).</td>
+                <td><span class="example-badge" onclick="copyText('/казино 500')">/казино 500</span></td>
+                <td style="text-align: center;"><span class="role-badge role-user">Игрок</span></td>
+              </tr>
+              <tr data-role="user">
+                <td><span class="code-badge">/рулетка [ставка] [выбор]</span></td>
+                <td>Европейская рулетка (выбор: красное, чёрное, зеро или число 0-36).</td>
+                <td><span class="example-badge" onclick="copyText('/рулетка 500 красное')">/рулетка 500 красное</span></td>
+                <td style="text-align: center;"><span class="role-badge role-user">Игрок</span></td>
+              </tr>
+              <tr data-role="user">
+                <td><span class="code-badge">/кости [ставка]</span></td>
+                <td>Бросок двух кубиков против бота. При ничьей — возврат ставки.</td>
+                <td><span class="example-badge" onclick="copyText('/кости 250')">/кости 250</span></td>
+                <td style="text-align: center;"><span class="role-badge role-user">Игрок</span></td>
+              </tr>
+              <tr data-role="user">
+                <td><span class="code-badge">/монетка [ставка] [выбор]</span></td>
+                <td>Подбрасывание монетки (орёл или решка, шанс 50%, выплата x1.9).</td>
+                <td><span class="example-badge" onclick="copyText('/монетка 200 орёл')">/монетка 200 орёл</span></td>
+                <td style="text-align: center;"><span class="role-badge role-user">Игрок</span></td>
+              </tr>
+              <tr data-role="user">
+                <td><span class="code-badge">/магазин</span></td>
+                <td>Показать доступные товары (стикерпаки) в магазине.</td>
+                <td><span class="example-badge" onclick="copyText('/магазин')">/магазин</span></td>
+                <td style="text-align: center;"><span class="role-badge role-user">Игрок</span></td>
+              </tr>
+              <tr data-role="user">
+                <td><span class="code-badge">/магазин купить [id]</span></td>
+                <td>Подать запрос на покупку стикерпака. Баланс списывается сразу, админ получает уведомление на выдачу.</td>
+                <td><span class="example-badge" onclick="copyText('/магазин купить 1')">/магазин купить 1</span></td>
+                <td style="text-align: center;"><span class="role-badge role-user">Игрок</span></td>
+              </tr>
+              <tr data-role="user">
+                <td><span class="code-badge">/стикеры</span></td>
+                <td>Показать все доступные в продаже стикерпаки (из базы данных).</td>
+                <td><span class="example-badge" onclick="copyText('/стикеры')">/стикеры</span></td>
+                <td style="text-align: center;"><span class="role-badge role-user">Игрок</span></td>
+              </tr>
+              <tr data-role="user">
+                <td><span class="code-badge">/промокод [код]</span></td>
+                <td>Активировать промокод и получить монеты на счет.</td>
+                <td><span class="example-badge" onclick="copyText('/промокод BONUS2026')">/промокод BONUS2026</span></td>
+                <td style="text-align: center;"><span class="role-badge role-user">Игрок</span></td>
+              </tr>
+              <tr data-role="user">
+                <td><span class="code-badge">/вывод [сумма] [кошелек]</span></td>
+                <td>Подать заявку на вывод. Баланс будет списан немедленно.</td>
+                <td><span class="example-badge" onclick="copyText('/вывод 1000 +79998887766')">/вывод 1000 +79998887766</span></td>
+                <td style="text-align: center;"><span class="role-badge role-user">Игрок</span></td>
+              </tr>
+              <tr data-role="user">
+                <td><span class="code-badge">/реши [выражение]</span></td>
+                <td>Умный калькулятор (+, -, *, /, %, проценты).</td>
+                <td><span class="example-badge" onclick="copyText('/реши 2500 - 15%')">/реши 2500 - 15%</span></td>
+                <td style="text-align: center;"><span class="role-badge role-user">Игрок</span></td>
+              </tr>
+
+              <!-- ADMIN COMMANDS -->
+              <tr data-role="admin">
+                <td><span class="code-badge">/адм дать [vkId] [сумма]</span></td>
+                <td>Начислить монеты пользователю.</td>
+                <td><span class="example-badge" onclick="copyText('/адм дать 12345678 5000')">/адм дать 12345678 5000</span></td>
+                <td style="text-align: center;"><span class="role-badge role-admin">Админ</span></td>
+              </tr>
+              <tr data-role="admin">
+                <td><span class="code-badge">/адм забрать [vkId] [сумма]</span></td>
+                <td>Списать монеты у пользователя.</td>
+                <td><span class="example-badge" onclick="copyText('/адм забрать 12345678 2000')">/адм забрать 12345678 2000</span></td>
+                <td style="text-align: center;"><span class="role-badge role-admin">Админ</span></td>
+              </tr>
+              <tr data-role="admin">
+                <td><span class="code-badge">/адм бан [vkId]</span></td>
+                <td>Заблокировать доступ пользователя к играм и выводу средств.</td>
+                <td><span class="example-badge" onclick="copyText('/адм бан 12345678')">/адм бан 12345678</span></td>
+                <td style="text-align: center;"><span class="role-badge role-admin">Админ</span></td>
+              </tr>
+              <tr data-role="admin">
+                <td><span class="code-badge">/адм разбан [vkId]</span></td>
+                <td>Разблокировать забаненного ранее пользователя.</td>
+                <td><span class="example-badge" onclick="copyText('/адм разбан 12345678')">/адм разбан 12345678</span></td>
+                <td style="text-align: center;"><span class="role-badge role-admin">Админ</span></td>
+              </tr>
+              <tr data-role="admin">
+                <td><span class="code-badge">/адм товар [название] [цена] [описание]</span></td>
+                <td>Добавить новый стикерпак/товар в магазин.</td>
+                <td><span class="example-badge" onclick="copyText('/адм товар Котики 500 Стикерпак')">/адм товар Котики 500 Стикерпак</span></td>
+                <td style="text-align: center;"><span class="role-badge role-admin">Админ</span></td>
+              </tr>
+              <tr data-role="admin">
+                <td><span class="code-badge">/адм покупки</span></td>
+                <td>Просмотреть список ожидающих выдачи покупок стикерпаков.</td>
+                <td><span class="example-badge" onclick="copyText('/адм покупки')">/адм покупки</span></td>
+                <td style="text-align: center;"><span class="role-badge role-admin">Админ</span></td>
+              </tr>
+              <tr data-role="admin">
+                <td><span class="code-badge">/адм покупка [id] выдать</span></td>
+                <td>Одобрить покупку стикерпака и пометить как выданную.</td>
+                <td><span class="example-badge" onclick="copyText('/адм покупка 1 выдать')">/адм покупка 1 выдать</span></td>
+                <td style="text-align: center;"><span class="role-badge role-admin">Админ</span></td>
+              </tr>
+              <tr data-role="admin">
+                <td><span class="code-badge">/адм покупка [id] отклонить [причина]</span></td>
+                <td>Отклонить покупку. Потраченные монеты вернутся игроку автоматически.</td>
+                <td><span class="example-badge" onclick="copyText('/адм покупка 1 отклонить')">/адм покупка 1 отклонить</span></td>
+                <td style="text-align: center;"><span class="role-badge role-admin">Админ</span></td>
+              </tr>
+              <tr data-role="admin">
+                <td><span class="code-badge">/адм промокод [код] [награда] [лимит]</span></td>
+                <td>Создать новый промокод с лимитом активаций.</td>
+                <td><span class="example-badge" onclick="copyText('/адм промокод WIN100 100 50')">/адм промокод WIN100 100 50</span></td>
+                <td style="text-align: center;"><span class="role-badge role-admin">Админ</span></td>
+              </tr>
+              <tr data-role="admin">
+                <td><span class="code-badge">/адм заявки</span></td>
+                <td>Просмотреть список ожидающих вывода денег заявок.</td>
+                <td><span class="example-badge" onclick="copyText('/адм заявки')">/адм заявки</span></td>
+                <td style="text-align: center;"><span class="role-badge role-admin">Админ</span></td>
+              </tr>
+              <tr data-role="admin">
+                <td><span class="code-badge">/адм рассылка [текст]</span></td>
+                <td>Отправить сообщение всем зарегистрированным пользователям бота.</td>
+                <td><span class="example-badge" onclick="copyText('/адм рассылка Важное объявление!')">/адм рассылка Объявление</span></td>
+                <td style="text-align: center;"><span class="role-badge role-admin">Админ</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. SECTION: RUN -->
+    <section id="section-run" class="section">
+      <h1>🚀 Как запустить бота</h1>
+      <p class="section-subtitle">Простая инструкция по установке зависимостей и запуску проекта</p>
+
+      <div class="card">
+        <div class="card-title">💡 Локальный запуск на компьютере (Windows)</div>
+        <p style="line-height: 1.6; margin-bottom: 1.5rem; color: var(--text-muted);">
+          Если вы хотите запустить бота на своем ПК, убедитесь что вы установили скачанные ранее программы (<strong>Node.js</strong> и <strong>Git</strong>) и перезапустили эту IDE.
+        </p>
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          <div style="background: rgba(0,0,0,0.3); border: 1px solid var(--card-border); padding: 1.25rem; border-radius: 12px;">
+            <strong style="color: #fff; display: block; margin-bottom: 0.5rem;">Шаг 1. Заполните .env файлы</strong>
+            Откройте файл <code>.env</code> в корне проекта и впишите туда ваши токены ВК и пароли.
+          </div>
+          <div style="background: rgba(0,0,0,0.3); border: 1px solid var(--card-border); padding: 1.25rem; border-radius: 12px;">
+            <strong style="color: #fff; display: block; margin-bottom: 0.5rem;">Шаг 2. Запустите start.bat</strong>
+            Запустите файл <code>start.bat</code> в корневого каталоге двойным кликом. Он сам установит зависимости и поднимет бота.
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🌐 Развертывание в облаке (Railway)</div>
+        <p style="line-height: 1.6; margin-bottom: 1rem; color: var(--text-muted);">
+          Для круглосуточной работы 24/7 без включенного ПК:
+        </p>
+        <ol style="margin-left: 1.5rem; color: var(--text-muted); line-height: 1.6;">
+          <li>Загрузите код проекта в свой новый репозиторий на GitHub.</li>
+          <li>Создайте проект на <a href="https://railway.app/" target="_blank" style="color: var(--secondary);">Railway.app</a> и добавьте базу данных <strong>PostgreSQL</strong>.</li>
+          <li>Привяжите ваш репозиторий из GitHub к Railway.</li>
+          <li>Во вкладке <strong>Variables</strong> на Railway добавьте все переменные окружения из вашего файла <code>.env</code> (Railway сам свяжет базу через переменную <code>DATABASE_URL</code>).</li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- TOAST FEEDBACK -->
+  <div id="toast" class="toast">
+    <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: none; stroke: var(--success); stroke-width: 2;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <span>Команда скопирована в буфер обмена!</span>
+  </div>
+
+  <!-- JAVASCRIPT FOR INTERACTION -->
+  <script>
+    // Tab switching logic
+    const navItems = document.querySelectorAll('.nav-item');
+    const sections = document.querySelectorAll('.section');
+
+    navItems.forEach(item => {
+      item.addEventListener('click', () => {
+        // Remove active class from all menu items and sections
+        navItems.forEach(nav => nav.classList.remove('active'));
+        sections.forEach(sec => sec.classList.remove('active'));
+
+        // Add active class to clicked item and matching section
+        item.classList.add('active');
+        const targetSection = document.getElementById(item.getAttribute('data-target'));
+        if (targetSection) {
+          targetSection.classList.add('active');
+        }
+      });
+    });
+
+    // Accordion steps toggle logic
+    const stepHeaders = document.querySelectorAll('.step-header');
+    stepHeaders.forEach(header => {
+      header.addEventListener('click', () => {
+        const item = header.parentElement;
+        const isActive = item.classList.contains('active');
+        
+        // Close all steps
+        document.querySelectorAll('.step-item').forEach(step => step.classList.remove('active'));
+        
+        // Open clicked if it wasn't active
+        if (!isActive) {
+          item.classList.add('active');
+        }
+      });
+    });
+
+    // Search and Filter logic for Commands Table
+    const searchInput = document.getElementById('command-search');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const tableRows = document.querySelectorAll('#commands-table tbody tr');
+
+    function filterCommands() {
+      const query = searchInput.value.toLowerCase().trim();
+      const activeFilter = document.querySelector('.filter-btn.active').getAttribute('data-filter');
+
+      tableRows.forEach(row => {
+        const role = row.getAttribute('data-role');
+        const commandText = row.querySelector('.code-badge').textContent.toLowerCase();
+        const descText = row.cells[1].textContent.toLowerCase();
+        
+        const matchesSearch = commandText.includes(query) || descText.includes(query);
+        const matchesFilter = activeFilter === 'all' || role === activeFilter;
+
+        if (matchesSearch && matchesFilter) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    }
+
+    searchInput.addEventListener('input', filterCommands);
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        filterCommands();
+      });
+    });
+
+    // Copy to clipboard utility
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        const toast = document.getElementById('toast');
+        toast.classList.add('show');
+        setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>

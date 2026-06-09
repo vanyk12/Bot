@@ -17,6 +17,8 @@ export const purchasesTable = pgTable("purchases", {
   vkId: text("vk_id").notNull(),
   shopItemId: integer("shop_item_id").notNull(),
   pricePaid: integer("price_paid").notNull(),
+  status: text("status").notNull().default("pending"),
+  adminNote: text("admin_note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
