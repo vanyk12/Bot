@@ -24,11 +24,11 @@ const VK_ADMIN_IDS = new Set(
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-async function sendMessage(userId: string, message: string): Promise<void> {
+async function sendMessage(peerId: string, message: string): Promise<void> {
   if (!VK_GROUP_TOKEN) return;
   try {
     const params = new URLSearchParams({
-      user_id: userId,
+      peer_id: peerId,
       message,
       random_id: String(Math.floor(Math.random() * 1e9)),
       access_token: VK_GROUP_TOKEN,
@@ -90,10 +90,10 @@ async function recordGame(
 
 // ─── Ban check ───────────────────────────────────────────────────────────────
 
-async function checkBanned(vkId: string): Promise<boolean> {
+async function checkBanned(vkId: string, peerId: string): Promise<boolean> {
   const user = await getOrCreateUser(vkId);
   if (user.isBanned) {
-    await sendMessage(vkId, "🚫 Ваш аккаунт заблокирован. Обратитесь к администратору.");
+    await sendMessage(peerId, "🚫 Ваш аккаунт заблокирован. Обратитесь к администратору.");
     return true;
   }
   return false;
@@ -480,6 +480,7 @@ router.post("/vk/webhook", async (req, res) => {
   if (!msg) return;
 
   const vkId = String(msg.from_id);
+  const peerId = String(msg.peer_id || msg.from_id);
   const rawText: string = (msg.text ?? "").trim();
   const rawParts = rawText.split(/\s+/);
 
@@ -491,18 +492,18 @@ router.post("/vk/webhook", async (req, res) => {
   // ── Команды администратора (/адм) ────────────────────────
   if (cmd === "адм" || cmd === "adm") {
     if (!VK_ADMIN_IDS.has(vkId)) {
-      await sendMessage(vkId, "🚫 У вас нет прав администратора.");
+      await sendMessage(peerId, "🚫 У вас нет прав администратора.");
       return;
     }
     const reply = await handleAdminCommand(vkId, parts.slice(1), rawParts.slice(1));
-    await sendMessage(vkId, reply);
+    await sendMessage(peerId, reply);
     return;
   }
 
   // ── /пинг ─────────────────────────────────────────────────
   if (cmd === "пинг" || cmd === "ping") {
     const start = Date.now();
-    await sendMessage(vkId, `🏓 Понг! Бот работает.\n⏱ Задержка: ${Date.now() - start}мс`);
+    await sendMessage(peerId, `🏓 Понг! Бот работает.\n⏱ Задержка: ${Date.now() - start}мс`);
     return;
   }
 
@@ -513,7 +514,7 @@ router.post("/vk/webhook", async (req, res) => {
     const winrate = user.gamesPlayed > 0 ? Math.round((user.totalWon / (user.totalWon + user.totalLost)) * 100) : 0;
     const bannedStr = user.isBanned ? "\n🚫 Статус: ЗАБЛОКИРОВАН" : "";
     await sendMessage(
-      vkId,
+      peerId,
       `👤 Ваш профиль\n${nick}💰 Баланс: ${user.balance} монет\n🎮 Игр сыграно: ${user.gamesPlayed}\n📈 Выиграно: ${user.totalWon} монет\n📉 Проиграно: ${user.totalLost} монет\n🏆 Макс. ставка: ${user.biggestBet}\n🌟 Макс. выигрыш: ${user.biggestWin}\n📊 Винрейт: ${winrate}%${bannedStr}`
     );
     return;
@@ -522,7 +523,7 @@ router.post("/vk/webhook", async (req, res) => {
   // ── /банк ─────────────────────────────────────────────────
   if (cmd === "банк" || cmd === "bank") {
     const user = await getOrCreateUser(vkId);
-    await sendMessage(vkId, `💰 Ваш баланс: ${user.balance} монет`);
+    await sendMessage(peerId, `💰 Ваш баланс: ${user.balance} монет`);
     return;
   }
 
@@ -533,45 +534,45 @@ router.post("/vk/webhook", async (req, res) => {
     if (sub === "поставить" || sub === "set") {
       const newNick = rawParts[2];
       if (!newNick) {
-        await sendMessage(vkId, "❌ Укажите никнейм.\nПример: /ник поставить КрутойИгрок");
+        await sendMessage(peerId, "❌ Укажите никнейм.\nПример: /ник поставить КрутойИгрок");
         return;
       }
       if (!/^[a-zA-Zа-яА-ЯёЁ0-9_]{2,20}$/.test(newNick)) {
-        await sendMessage(vkId, "❌ Ник должен содержать от 2 до 20 символов (буквы, цифры, _)");
+        await sendMessage(peerId, "❌ Ник должен содержать от 2 до 20 символов (буквы, цифры, _)");
         return;
       }
       // Проверяем уникальность
       const [exists] = await db.select().from(usersTable).where(eq(usersTable.nickname, newNick));
       if (exists && exists.vkId !== vkId) {
-        await sendMessage(vkId, `❌ Ник «${newNick}» уже занят.`);
+        await sendMessage(peerId, `❌ Ник «${newNick}» уже занят.`);
         return;
       }
       await getOrCreateUser(vkId);
       await db.update(usersTable).set({ nickname: newNick }).where(eq(usersTable.vkId, vkId));
-      await sendMessage(vkId, `✅ Ваш новый никнейм: ${newNick}`);
+      await sendMessage(peerId, `✅ Ваш новый никнейм: ${newNick}`);
       return;
     }
 
     if (sub === "посмотреть" || sub === "look") {
       const targetNick = rawParts[2];
       if (!targetNick) {
-        await sendMessage(vkId, "❌ Укажите никнейм.\nПример: /ник посмотреть КрутойИгрок");
+        await sendMessage(peerId, "❌ Укажите никнейм.\nПример: /ник посмотреть КрутойИгрок");
         return;
       }
       const [target] = await db.select().from(usersTable).where(eq(usersTable.nickname, targetNick));
       if (!target) {
-        await sendMessage(vkId, `❌ Игрок с ником «${targetNick}» не найден.`);
+        await sendMessage(peerId, `❌ Игрок с ником «${targetNick}» не найден.`);
         return;
       }
       const winrate = target.gamesPlayed > 0 ? Math.round((target.totalWon / (target.totalWon + target.totalLost)) * 100) : 0;
       await sendMessage(
-        vkId,
+        peerId,
         `👤 Профиль: ${targetNick}\n💰 Баланс: ${target.balance} монет\n🎮 Игр: ${target.gamesPlayed}\n📈 Выиграно: ${target.totalWon}\n📉 Проиграно: ${target.totalLost}\n📊 Винрейт: ${winrate}%`
       );
       return;
     }
 
-    await sendMessage(vkId, "ℹ️ Команды:\n/ник поставить <ник> — установить никнейм\n/ник посмотреть <ник> — профиль игрока");
+    await sendMessage(peerId, "ℹ️ Команды:\n/ник поставить <ник> — установить никнейм\n/ник посмотреть <ник> — профиль игрока");
     return;
   }
 
@@ -585,7 +586,7 @@ router.post("/vk/webhook", async (req, res) => {
       .limit(10);
 
     if (txs.length === 0) {
-      await sendMessage(vkId, "📋 У вас пока нет операций.");
+      await sendMessage(peerId, "📋 У вас пока нет операций.");
       return;
     }
 
@@ -594,7 +595,7 @@ router.post("/vk/webhook", async (req, res) => {
       const date = t.createdAt.toLocaleDateString("ru-RU");
       return `${date} ${sign}${t.amount} — ${t.description ?? t.type}`;
     });
-    await sendMessage(vkId, `📋 Последние операции:\n\n${lines.join("\n")}`);
+    await sendMessage(peerId, `📋 Последние операции:\n\n${lines.join("\n")}`);
     return;
   }
 
@@ -607,15 +608,15 @@ router.post("/vk/webhook", async (req, res) => {
       .replace(/(\d+(?:\.\d+)?)%\s*(\d+(?:\.\d+)?)/g, "($1 / 100 * $2)")
       .replace(/(\d+(?:\.\d+)?)%/g, "($1 / 100)");
     if (!expr) {
-      await sendMessage(vkId, "❌ Укажите выражение.\nПример: /реши 12.5%200");
+      await sendMessage(peerId, "❌ Укажите выражение.\nПример: /реши 12.5%200");
       return;
     }
     try {
       // eslint-disable-next-line no-new-func
       const result = Function(`"use strict"; return (${expr})`)();
-      await sendMessage(vkId, `🧮 ${expr} = ${result}`);
+      await sendMessage(peerId, `🧮 ${expr} = ${result}`);
     } catch {
-      await sendMessage(vkId, "❌ Не удалось вычислить выражение.");
+      await sendMessage(peerId, "❌ Не удалось вычислить выражение.");
     }
     return;
   }
@@ -623,7 +624,7 @@ router.post("/vk/webhook", async (req, res) => {
   // ── /стикеры ──────────────────────────────────────────────
   if (cmd === "стикеры" || cmd === "stickers") {
     const reply = await getVkStickers(vkId);
-    await sendMessage(vkId, reply);
+    await sendMessage(peerId, reply);
     return;
   }
 
@@ -637,64 +638,64 @@ router.post("/vk/webhook", async (req, res) => {
       const [totalLostRes] = await db.select({ total: sum(usersTable.totalLost) }).from(usersTable);
       const turnover = Math.abs(Number(totalWonRes?.total ?? 0)) + Math.abs(Number(totalLostRes?.total ?? 0));
       await sendMessage(
-        vkId,
+        peerId,
         `🎰 Статистика казино (глобальная):\n\n👥 Активных игроков: ${activeUsersRes?.total ?? 0}\n🎮 Всего игр сыграно: ${totalGamesRes?.total ?? 0}\n💰 Общий оборот: ${turnover} монет\n📈 Всего выиграно: ${totalWonRes?.total ?? 0} монет\n📉 Всего проиграно: ${totalLostRes?.total ?? 0} монет`
       );
       return;
     }
 
-    if (await checkBanned(vkId)) return;
+    if (await checkBanned(vkId, peerId)) return;
     const bet = parseInt(parts[1] ?? "0", 10);
     if (isNaN(bet) || bet <= 0) {
-      await sendMessage(vkId, "❌ Пример: /казино 100\nИли: /казино стата");
+      await sendMessage(peerId, "❌ Пример: /казино 100\nИли: /казино стата");
       return;
     }
-    await sendMessage(vkId, await handleCasino(vkId, bet));
+    await sendMessage(peerId, await handleCasino(vkId, bet));
     return;
   }
 
   // ── /рулетка <ставка> <ставка_тип> ──────────────────────
   if (cmd === "рулетка" || cmd === "roulette") {
-    if (await checkBanned(vkId)) return;
+    if (await checkBanned(vkId, peerId)) return;
     const bet = parseInt(parts[1] ?? "0", 10);
     const choice = parts[2] ?? "красное";
     if (isNaN(bet) || bet <= 0) {
-      await sendMessage(vkId, "❌ Пример: /рулетка 500 красное\nВарианты: красное, чёрное, зеро, число 0-36");
+      await sendMessage(peerId, "❌ Пример: /рулетка 500 красное\nВарианты: красное, чёрное, зеро, число 0-36");
       return;
     }
-    await sendMessage(vkId, await handleRoulette(vkId, bet, choice));
+    await sendMessage(peerId, await handleRoulette(vkId, bet, choice));
     return;
   }
 
   // ── /кости <ставка> ──────────────────────────────────────
   if (cmd === "кости" || cmd === "dice") {
-    if (await checkBanned(vkId)) return;
+    if (await checkBanned(vkId, peerId)) return;
     const bet = parseInt(parts[1] ?? "0", 10);
-    if (isNaN(bet) || bet <= 0) { await sendMessage(vkId, "❌ Пример: /кости 200"); return; }
-    await sendMessage(vkId, await handleDice(vkId, bet));
+    if (isNaN(bet) || bet <= 0) { await sendMessage(peerId, "❌ Пример: /кости 200"); return; }
+    await sendMessage(peerId, await handleDice(vkId, bet));
     return;
   }
 
   // ── /монетка <ставка> <орёл|решка> ───────────────────────
   if (cmd === "монетка" || cmd === "coin") {
-    if (await checkBanned(vkId)) return;
+    if (await checkBanned(vkId, peerId)) return;
     const bet = parseInt(parts[1] ?? "0", 10);
     const choice = parts[2] ?? "орёл";
-    if (isNaN(bet) || bet <= 0) { await sendMessage(vkId, "❌ Пример: /монетка 100 орёл"); return; }
-    await sendMessage(vkId, await handleCoin(vkId, bet, choice));
+    if (isNaN(bet) || bet <= 0) { await sendMessage(peerId, "❌ Пример: /монетка 100 орёл"); return; }
+    await sendMessage(peerId, await handleCoin(vkId, bet, choice));
     return;
   }
 
   // ── /магазин / /магазин купить <id> ──────────────────────
   if (cmd === "магазин" || cmd === "shop") {
     if (parts[1] === "купить" || parts[1] === "buy") {
-      if (await checkBanned(vkId)) return;
+      if (await checkBanned(vkId, peerId)) return;
       const itemId = parseInt(parts[2] ?? "0", 10);
-      if (isNaN(itemId)) { await sendMessage(vkId, "❌ Пример: /магазин купить 1"); return; }
+      if (isNaN(itemId)) { await sendMessage(peerId, "❌ Пример: /магазин купить 1"); return; }
       const [item] = await db.select().from(shopItemsTable).where(and(eq(shopItemsTable.id, itemId), eq(shopItemsTable.isAvailable, true)));
-      if (!item) { await sendMessage(vkId, "❌ Товар не найден."); return; }
+      if (!item) { await sendMessage(peerId, "❌ Товар не найден."); return; }
       const user = await getOrCreateUser(vkId);
-      if (user.balance < item.price) { await sendMessage(vkId, `❌ Нужно ${item.price} монет, у вас ${user.balance}.`); return; }
+      if (user.balance < item.price) { await sendMessage(peerId, `❌ Нужно ${item.price} монет, у вас ${user.balance}.`); return; }
       
       // Списываем баланс сразу
       await db.update(usersTable).set({ balance: user.balance - item.price }).where(eq(usersTable.vkId, vkId));
@@ -714,7 +715,7 @@ router.post("/vk/webhook", async (req, res) => {
         description: `Заявка на покупку: ${item.name} (Запрос #${p?.id})`
       });
       
-      await sendMessage(vkId, `✅ Запрос #${p?.id} на покупку «${item.name}» успешно создан. С баланса списано ${item.price} монет.\nОжидайте выдачи администратором.`);
+      await sendMessage(peerId, `✅ Запрос #${p?.id} на покупку «${item.name}» успешно создан. С баланса списано ${item.price} монет.\nОжидайте выдачи администратором.`);
       
       await notifyAdmins(
         `🛍️ Новая покупка стикерпака!\n🆔 Запрос: #${p?.id}\n👤 Игрок: vk.com/id${vkId} (ID: ${vkId})\n📦 Товар: ${item.name} (${item.price} монет)\n\nДля выдачи: /адм покупка ${p?.id} выдать\nДля отклонения: /адм покупка ${p?.id} отклонить [причина]`
@@ -723,47 +724,47 @@ router.post("/vk/webhook", async (req, res) => {
     }
 
     const items = await db.select().from(shopItemsTable).where(eq(shopItemsTable.isAvailable, true));
-    if (items.length === 0) { await sendMessage(vkId, "🛍️ Магазин пуст."); return; }
+    if (items.length === 0) { await sendMessage(peerId, "🛍️ Магазин пуст."); return; }
     const list = items.map((i) => `${i.id}. ${i.name} — ${i.price} монет`).join("\n");
-    await sendMessage(vkId, `🛍️ Магазин стикеров:\n${list}\n\nКупить: /магазин купить <номер>`);
+    await sendMessage(peerId, `🛍️ Магазин стикеров:\n${list}\n\nКупить: /магазин купить <номер>`);
     return;
   }
 
   // ── /промокод <код> ───────────────────────────────────────
   if (cmd === "промокод" || cmd === "promo") {
-    if (await checkBanned(vkId)) return;
+    if (await checkBanned(vkId, peerId)) return;
     const code = rawParts[1];
-    if (!code) { await sendMessage(vkId, "❌ Пример: /промокод WELCOME2024"); return; }
+    if (!code) { await sendMessage(peerId, "❌ Пример: /промокод WELCOME2024"); return; }
     const [promo] = await db.select().from(promocodesTable).where(and(eq(promocodesTable.code, code.toUpperCase()), eq(promocodesTable.isActive, true)));
-    if (!promo) { await sendMessage(vkId, "❌ Промокод не найден или неактивен."); return; }
+    if (!promo) { await sendMessage(peerId, "❌ Промокод не найден или неактивен."); return; }
     const [alreadyUsed] = await db.select().from(promocodeUsersTable).where(and(eq(promocodeUsersTable.promocodeId, promo.id), eq(promocodeUsersTable.vkId, vkId)));
-    if (alreadyUsed) { await sendMessage(vkId, "❌ Вы уже использовали этот промокод."); return; }
-    if (promo.maxUses !== null && promo.usedCount >= promo.maxUses) { await sendMessage(vkId, "❌ Лимит использований исчерпан."); return; }
+    if (alreadyUsed) { await sendMessage(peerId, "❌ Вы уже использовали этот промокод."); return; }
+    if (promo.maxUses !== null && promo.usedCount >= promo.maxUses) { await sendMessage(peerId, "❌ Лимит использований исчерпан."); return; }
     const user = await getOrCreateUser(vkId);
     const reward = promo.multiplier ? Math.floor(user.balance * promo.multiplier) : promo.reward;
     await db.update(usersTable).set({ balance: user.balance + reward }).where(eq(usersTable.vkId, vkId));
     await db.update(promocodesTable).set({ usedCount: promo.usedCount + 1 }).where(eq(promocodesTable.id, promo.id));
     await db.insert(promocodeUsersTable).values({ promocodeId: promo.id, vkId });
     await db.insert(transactionsTable).values({ vkId, type: "promo", amount: reward, description: `Промокод: ${code}` });
-    await sendMessage(vkId, `✅ Промокод активирован! +${reward} монет.\n💰 Баланс: ${user.balance + reward} монет.`);
+    await sendMessage(peerId, `✅ Промокод активирован! +${reward} монет.\n💰 Баланс: ${user.balance + reward} монет.`);
     return;
   }
 
   // ── /вывод <сумма> <кошелёк> ─────────────────────────────
   if (cmd === "вывод" || cmd === "withdraw") {
-    if (await checkBanned(vkId)) return;
+    if (await checkBanned(vkId, peerId)) return;
     const amount = parseInt(parts[1] ?? "0", 10);
     const wallet = rawParts[2];
     if (isNaN(amount) || amount <= 0 || !wallet) {
-      await sendMessage(vkId, "❌ Пример: /вывод 1000 4000000000");
+      await sendMessage(peerId, "❌ Пример: /вывод 1000 4000000000");
       return;
     }
     const user = await getOrCreateUser(vkId);
-    if (user.balance < amount) { await sendMessage(vkId, `❌ Недостаточно средств. Баланс: ${user.balance}`); return; }
+    if (user.balance < amount) { await sendMessage(peerId, `❌ Недостаточно средств. Баланс: ${user.balance}`); return; }
     await db.update(usersTable).set({ balance: user.balance - amount }).where(eq(usersTable.vkId, vkId));
     await db.insert(transactionsTable).values({ vkId, type: "withdrawal", amount: -amount, description: `Заявка на вывод → ${wallet}` });
     const [newWithdrawal] = await db.insert(withdrawalsTable).values({ vkId, amount, wallet, status: "pending" }).returning();
-    await sendMessage(vkId, `✅ Заявка #${newWithdrawal?.id} на вывод ${amount} монет на ${wallet} создана.\n💰 Баланс: ${user.balance - amount} монет.\nОжидайте обработки.`);
+    await sendMessage(peerId, `✅ Заявка #${newWithdrawal?.id} на вывод ${amount} монет на ${wallet} создана.\n💰 Баланс: ${user.balance - amount} монет.\nОжидайте обработки.`);
     await notifyAdmins(
       `📤 Новая заявка #${newWithdrawal?.id ?? "?"}!\n👤 VK ID: ${vkId}\n💰 Сумма: ${amount} монет\n💳 Кошелёк: ${wallet}\n\nОдобрить: /адм вывод ${newWithdrawal?.id ?? "?"} одобрить\nОтклонить: /адм вывод ${newWithdrawal?.id ?? "?"} отклонить`
     );
@@ -773,7 +774,7 @@ router.post("/vk/webhook", async (req, res) => {
   // ── /помощь ───────────────────────────────────────────────
   if (cmd === "помощь" || cmd === "help" || cmd === "команды" || cmd === "старт" || cmd === "start") {
     await sendMessage(
-      vkId,
+      peerId,
       `🤖 Список команд:\n\n👤 Профиль:\n/профиль — полный профиль\n/банк — текущий баланс\n/ник поставить <ник>\n/ник посмотреть <ник>\n/история операций\n\n🎰 Игры:\n/казино <ставка>\n/казино стата\n/рулетка <ставка> красное|чёрное|0-36\n/кости <ставка>\n/монетка <ставка> орёл|решка\n\n🛍️ Магазин:\n/магазин\n/магазин купить <номер>\n\n🎟 Прочее:\n/промокод <код>\n/вывод <сумма> <кошелёк>\n/реши <выражение>\n/стикеры\n/пинг`
     );
     return;
